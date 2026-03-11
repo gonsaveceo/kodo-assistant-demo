@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KODO Assistant — WhatsApp Demo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --wa-bg: #0b141a;
+    --wa-chat-bg: #0b141a;
+    --wa-green: #005c4b;
+    --wa-green-light: #025144;
+    --wa-incoming: #1f2c34;
+    --wa-outgoing: #005c4b;
+    --wa-text: #e9edef;
+    --wa-text-secondary: #8696a0;
+    --wa-header: #202c33;
+    --wa-border: #2a3942;
+    --wa-input-bg: #2a3942;
+    --kodo-accent: #7ec8a4;
+    --kodo-gold: #d4a76a;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: #111;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    color: var(--wa-text);
+  }
+
+  .demo-container {
+    width: 100%;
+    max-width: 420px;
+    height: 100vh;
+    max-height: 860px;
+    display: flex;
+    flex-direction: column;
+    background: var(--wa-chat-bg);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    position: relative;
+  }
+
+  @media (max-width: 440px) {
+    .demo-container { border-radius: 0; max-height: 100vh; }
+  }
+
+  /* Header */
+  .chat-header {
+    background: var(--wa-header);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--wa-border);
+    z-index: 10;
+    flex-shrink: 0;
+  }
+
+  .header-back {
+    color: var(--kodo-accent);
+    font-size: 20px;
+    cursor: pointer;
+  }
+
+  .header-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--kodo-accent), #4a9e7a);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; color: #fff;
+    flex-shrink: 0;
+  }
+
+  .header-info { flex: 1; }
+  .header-name { font-size: 15px; font-weight: 600; color: var(--wa-text); }
+  .header-status { font-size: 12px; color: var(--kodo-accent); }
+
+  .header-icons { display: flex; gap: 18px; color: var(--wa-text-secondary); font-size: 18px; }
+
+  /* Day Banner */
+  .day-banner {
+    text-align: center;
+    padding: 16px 0 8px;
+  }
+  .day-banner span {
+    background: var(--wa-incoming);
+    color: var(--wa-text-secondary);
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-weight: 500;
+  }
+
+  /* Chat Area */
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 5 Q35 15 30 25 Q25 15 30 5z' fill='%23ffffff' opacity='0.012'/%3E%3C/svg%3E");
+    scroll-behavior: smooth;
+  }
+
+  .chat-area::-webkit-scrollbar { width: 4px; }
+  .chat-area::-webkit-scrollbar-thumb { background: var(--wa-border); border-radius: 4px; }
+
+  /* Messages */
+  .message {
+    max-width: 82%;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.45;
+    position: relative;
+    animation: msgIn 0.3s ease;
+    word-wrap: break-word;
+  }
+
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .message.bot {
+    background: var(--wa-incoming);
+    align-self: flex-start;
+    border-top-left-radius: 3px;
+    color: var(--wa-text);
+  }
+
+  .message.bot .sender-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--kodo-accent);
+    margin-bottom: 3px;
+  }
+
+  .message.user {
+    background: var(--wa-outgoing);
+    align-self: flex-end;
+    border-top-right-radius: 3px;
+    color: var(--wa-text);
+  }
+
+  .message .time {
+    font-size: 11px;
+    color: rgba(255,255,255,0.45);
+    text-align: right;
+    margin-top: 3px;
+  }
+
+  .message.user .time::after {
+    content: ' \2713\2713';
+    color: #53bdeb;
+    font-size: 13px;
+  }
+
+  .message strong { color: var(--kodo-accent); font-weight: 600; }
+  .message .gold { color: var(--kodo-gold); }
+  .message .stat-line { margin: 2px 0; }
+
+  /* Quick Replies */
+  .quick-replies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 0 4px;
+    align-self: flex-start;
+    max-width: 88%;
+    animation: msgIn 0.35s ease;
+  }
+
+  .quick-reply-btn {
+    background: transparent;
+    border: 1px solid var(--kodo-accent);
+    color: var(--kodo-accent);
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .quick-reply-btn:hover {
+    background: var(--kodo-accent);
+    color: #0b141a;
+  }
+
+  .quick-reply-btn:active {
+    transform: scale(0.95);
+  }
+
+  .quick-reply-btn.disabled {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  /* Typing Indicator */
+  .typing-indicator {
+    align-self: flex-start;
+    background: var(--wa-incoming);
+    padding: 12px 18px;
+    border-radius: 10px;
+    border-top-left-radius: 3px;
+    display: flex;
+    gap: 4px;
+    animation: msgIn 0.2s ease;
+  }
+
+  .typing-indicator .dot {
+    width: 7px; height: 7px;
+    background: var(--wa-text-secondary);
+    border-radius: 50%;
+    animation: typingBounce 1.4s infinite;
+  }
+  .typing-indicator .dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-indicator .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  /* Bottom Bar */
+  .bottom-bar {
+    background: var(--wa-header);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-top: 1px solid var(--wa-border);
+    flex-shrink: 0;
+  }
+
+  .input-fake {
+    flex: 1;
+    background: var(--wa-input-bg);
+    border-radius: 22px;
+    padding: 9px 16px;
+    color: var(--wa-text-secondary);
+    font-size: 14px;
+  }
+
+  .mic-btn {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--kodo-accent);
+    border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Scene Overlay */
+  .scene-label {
+    text-align: center;
+    padding: 10px 0 2px;
+    animation: msgIn 0.4s ease;
+  }
+  .scene-label span {
+    background: rgba(126, 200, 164, 0.12);
+    color: var(--kodo-accent);
+    font-size: 11px;
+    padding: 4px 14px;
+    border-radius: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  /* Progress Bar */
+  .demo-progress {
+    position: absolute;
+    bottom: 62px;
+    left: 0; right: 0;
+    height: 3px;
+    background: rgba(255,255,255,0.05);
+    z-index: 20;
+  }
+  .demo-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--kodo-accent), var(--kodo-gold));
+    transition: width 0.5s ease;
+    border-radius: 0 3px 3px 0;
+  }
+
+  /* Restart Button */
+  .restart-btn {
+    background: linear-gradient(135deg, var(--kodo-accent), #4a9e7a);
+    color: #0b141a;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    align-self: center;
+    margin-top: 12px;
+    animation: msgIn 0.4s ease;
+    transition: transform 0.2s;
+  }
+  .restart-btn:hover { transform: scale(1.04); }
+
+  /* Link style */
+  .link { color: #53bdeb; text-decoration: underline; cursor: pointer; }
+
+  /* Encryption notice */
+  .encryption-notice {
+    text-align: center;
+    padding: 12px 24px 8px;
+    animation: msgIn 0.3s ease;
+  }
+  .encryption-notice span {
+    font-size: 11px;
+    color: var(--wa-text-secondary);
+    line-height: 1.5;
+  }
+  .encryption-notice .lock { font-size: 10px; }
+
+  /* ===== MAIN MENU ===== */
+  .main-menu {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow-y: auto;
+  }
+
+  .menu-hero {
+    text-align: center;
+    padding: 36px 24px 28px;
+    background: linear-gradient(180deg, rgba(126,200,164,0.08) 0%, transparent 100%);
+  }
+
+  .menu-logo {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--kodo-accent), #4a9e7a);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 28px; color: #fff;
+    margin: 0 auto 16px;
+    box-shadow: 0 8px 24px rgba(126,200,164,0.25);
+  }
+
+  .menu-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--wa-text);
+    margin-bottom: 4px;
+  }
+
+  .menu-subtitle {
+    font-size: 13px;
+    color: var(--wa-text-secondary);
+    line-height: 1.5;
+    max-width: 280px;
+    margin: 0 auto;
+  }
+
+  .menu-section-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--wa-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 16px 20px 8px;
+  }
+
+  .menu-items {
+    padding: 0 12px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    background: transparent;
+    text-align: left;
+    font-family: inherit;
+    width: 100%;
+  }
+
+  .menu-item:hover { background: rgba(126,200,164,0.08); }
+  .menu-item:active { transform: scale(0.98); }
+
+  .menu-item-icon {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+
+  .menu-item-icon.green { background: rgba(126,200,164,0.15); }
+  .menu-item-icon.gold { background: rgba(212,167,106,0.15); }
+  .menu-item-icon.blue { background: rgba(83,189,235,0.15); }
+  .menu-item-icon.purple { background: rgba(168,130,220,0.15); }
+
+  .menu-item-text { flex: 1; }
+  .menu-item-title { font-size: 14px; font-weight: 500; color: var(--wa-text); }
+  .menu-item-desc { font-size: 12px; color: var(--wa-text-secondary); margin-top: 1px; }
+
+  .menu-item-arrow { color: var(--wa-text-secondary); font-size: 14px; flex-shrink: 0; }
+
+  .menu-play-all {
+    margin: 4px 20px 16px;
+    padding: 14px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, var(--kodo-accent), #4a9e7a);
+    color: #0b141a;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .menu-play-all:hover { transform: scale(1.02); box-shadow: 0 6px 20px rgba(126,200,164,0.3); }
+  .menu-play-all:active { transform: scale(0.98); }
+
+  .menu-divider {
+    height: 1px;
+    background: var(--wa-border);
+    margin: 4px 20px;
+  }
+
+  .menu-footer {
+    text-align: center;
+    padding: 12px 20px 20px;
+    font-size: 11px;
+    color: var(--wa-text-secondary);
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-container">
+  <!-- Header -->
+  <div class="chat-header" style="display:none;">
+    <div class="header-back">&larr;</div>
+    <div class="header-avatar">K</div>
+    <div class="header-info">
+      <div class="header-name">KODO Assistant</div>
+      <div class="header-status" id="headerStatus">online</div>
+    </div>
+    <div class="header-icons">
+      <span>&#9906;</span>
+      <span>&#8942;</span>
+    </div>
+  </div>
+
+  <!-- Main Menu -->
+  <div class="main-menu" id="mainMenu">
+    <div class="menu-hero">
+      <div class="menu-logo">K</div>
+      <div class="menu-title">KODO Assistant</div>
+      <div class="menu-subtitle">WhatsApp wellness chatbot demo. Explore each feature or play the full experience.</div>
+    </div>
+
+    <button class="menu-play-all" onclick="startFullDemo()">
+      &#9654;&ensp;Play Full Demo
+    </button>
+
+    <div class="menu-section-title">Explore by Feature</div>
+    <div class="menu-items">
+      <button class="menu-item" onclick="jumpToScene(0)">
+        <div class="menu-item-icon green">&#128075;</div>
+        <div class="menu-item-text">
+          <div class="menu-item-title">Welcome & Onboarding</div>
+          <div class="menu-item-desc">First message, product choice & reminder setup</div>
+        </div>
+        <div class="menu-item-arrow">&#8250;</div>
+      </button>
+      <button class="menu-item" onclick="jumpToScene(1)">
+        <div class="menu-item-icon green">&#9200;</div>
+        <div class="menu-item-text">
+          <div class="menu-item-title">Daily Reminder</div>
+          <div class="menu-item-desc">Morning dose check-in with streak tracking</div>
+        </div>
+        <div class="menu-item-arrow">&#8250;</div>
+      </button>
+      <button class="menu-item" onclick="jumpToScene(2)">
+        <div class="menu-item-icon purple">&#128156;</div>
+        <div class="menu-item-text">
+          <div class="menu-item-title">Mood & Energy Check-in</div>
+          <div class="menu-item-desc">Evening self-report on energy levels</div>
+        </div>
+        <div class="menu-item-arrow">&#8250;</div>
+      </button>
+      <button class="menu-item" onclick="jumpToScene(3)">
+        <div class="menu-item-icon blue">&#128161;</div>
+        <div class="menu-item-text">
+          <div class="menu-item-title">Wellness Tip</div>
+          <div class="menu-item-desc">Science-based daily micro-advice</div>
+        </div>
+        <div class="menu-item-arrow">&#8250;</div>
+      </button>
+      <button class="menu-item" onclick="jumpToScene(4)">
+        <div class="menu-item-icon gold">&#128202;</div>
+        <div class="menu-item-text">
+          <div class="menu-item-title">Weekly Progress</div>
+          <div class="menu-item-desc">Stats, streaks & motivation at Day 7</div>
+        </div>
+        <div class="menu-item-arrow">&#8250;</div>
+      </button>
+      <button class="menu-item" onclick="jumpToScene(5)">
+        <div class="menu-item-icon blue">&#128172;</div>
+        <div class="menu-item-text">
+          <div class="menu-item-title">Product Q&A</div>
+          <div class="menu-item-desc">User asks a question, bot answers naturally</div>
+        </div>
+        <div class="menu-item-arrow">&#8250;</div>
+      </button>
+      <button class="menu-item" onclick="jumpToScene(6)">
+        <div class="menu-item-icon gold">&#128259;</div>
+        <div class="menu-item-text">
+          <div class="menu-item-title">Renewal at Day 27</div>
+          <div class="menu-item-desc">Program recap, stats & reorder prompt</div>
+        </div>
+        <div class="menu-item-arrow">&#8250;</div>
+      </button>
+    </div>
+
+    <div class="menu-footer">
+      KODO Life &middot; 30-Day Wellness Program<br>Interactive chatbot prototype
+    </div>
+  </div>
+
+  <!-- Chat Area -->
+  <div class="chat-area" id="chatArea" style="display:none;"></div>
+
+  <!-- Progress -->
+  <div class="demo-progress" style="display:none;">
+    <div class="demo-progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+
+  <!-- Bottom Bar -->
+  <div class="bottom-bar" style="display:none;">
+    <span style="font-size:20px;color:var(--wa-text-secondary)">&#9786;</span>
+    <div class="input-fake">Message</div>
+    <span style="font-size:18px;color:var(--wa-text-secondary)">&#128206;</span>
+    <div class="mic-btn">
+      <svg width="18" height="18" fill="#0b141a" viewBox="0 0 24 24"><path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 0014 0h-2zm-4 7.93A7.001 7.001 0 0019 12h-2a5 5 0 01-10 0H5a7.001 7.001 0 006 6.93V22h2v-3.07z"/></svg>
+    </div>
+  </div>
+</div>
+
+<script>
+const chat = document.getElementById('chatArea');
+const progress = document.getElementById('progressFill');
+const statusEl = document.getElementById('headerStatus');
+const mainMenu = document.getElementById('mainMenu');
+const headerEl = document.querySelector('.chat-header');
+const bottomBar = document.querySelector('.bottom-bar');
+const progressBar = document.querySelector('.demo-progress');
+
+let stepIndex = 0;
+let playingFrom = null; // null = full demo, number = scene index
+
+// Scene boundaries — maps scene index to script step index
+// Scene boundaries: start index in the script array
+const sceneMap = [
+  { name: 'Welcome & Onboarding', start: 0 },        // 0: Welcome + Product + Reminder (items 0–13)
+  { name: 'Daily Reminder', start: 14 },              // 1: Day 2 reminder (items 14–18)
+  { name: 'Mood & Energy Check-in', start: 19 },     // 2: Evening check-in (items 19–22)
+  { name: 'Wellness Tip', start: 23 },                // 3: Day 4 tip (items 23–25)
+  { name: 'Weekly Progress', start: 26 },             // 4: Day 7 progress (items 26–29)
+  { name: 'Product Q&A', start: 30 },                 // 5: Day 10 question (items 30–35)
+  { name: 'Renewal', start: 36 },                     // 6: Day 27 renewal (items 36–42)
+];
+
+function showMenu() {
+  mainMenu.style.display = '';
+  chat.style.display = 'none';
+  chat.innerHTML = '';
+  progressBar.style.display = 'none';
+  bottomBar.style.display = 'none';
+  headerEl.style.display = 'none';
+  stepIndex = 0;
+  progress.style.width = '0%';
+}
+
+function showChat() {
+  mainMenu.style.display = 'none';
+  chat.style.display = '';
+  progressBar.style.display = '';
+  bottomBar.style.display = '';
+  headerEl.style.display = '';
+}
+
+function startFullDemo() {
+  playingFrom = null;
+  stepIndex = 0;
+  chat.innerHTML = '';
+  progress.style.width = '0%';
+  showChat();
+  runStep();
+}
+
+function jumpToScene(sceneIdx) {
+  playingFrom = sceneIdx;
+  stepIndex = sceneMap[sceneIdx].start;
+  chat.innerHTML = '';
+  progress.style.width = '0%';
+  showChat();
+  runStep();
+}
+
+// Conversation script
+const script = [
+  // === SCENE: WELCOME (Day 1) ===
+  { type: 'scene', label: 'Day 1 — Welcome' },
+  { type: 'day', text: 'Today' },
+  { type: 'encryption', text: 'Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them.' },
+  {
+    type: 'bot',
+    text: `Hey there! Welcome to <strong>KODO Life</strong>. I'm your KODO Assistant \u2014 think of me as your personal wellness companion for the next 30 days.\n\nI'm here to help you stay consistent, track how you feel, and get the most out of your program.`,
+    time: '10:02 AM'
+  },
+  {
+    type: 'bot',
+    text: `Let's get you set up. It only takes a minute.`,
+    time: '10:02 AM',
+    buttons: ["Let's go", "Tell me more"]
+  },
+
+  // === User selects Let's go ===
+  { type: 'user', text: "Let's go", time: '10:03 AM', auto: false, buttonIndex: 0 },
+
+  // === SCENE: PRODUCT SELECTION ===
+  { type: 'scene', label: 'Product Selection' },
+  {
+    type: 'bot',
+    text: `Great! Which KODO pack are you starting?`,
+    time: '10:03 AM',
+    buttons: ['Immunity + Energy', 'Sleep + Recovery']
+  },
+  { type: 'user', text: 'Immunity + Energy', time: '10:03 AM', auto: false, buttonIndex: 0 },
+  {
+    type: 'bot',
+    text: `Solid choice. The <strong>Immunity + Energy Pack</strong> supports your natural defenses and steady energy levels \u2014 no crashes, no jitters.\n\nYour 30-day program starts today. <span class="gold">Day 1 of 30.</span>`,
+    time: '10:03 AM'
+  },
+
+  // === SCENE: SET REMINDER ===
+  { type: 'scene', label: 'Setting Reminder' },
+  {
+    type: 'bot',
+    text: `When do you usually want to take your supplements?`,
+    time: '10:04 AM',
+    buttons: ['7:00 AM', '8:00 AM', '9:00 AM', 'Custom']
+  },
+  { type: 'user', text: '8:00 AM', time: '10:04 AM', auto: false, buttonIndex: 1 },
+  {
+    type: 'bot',
+    text: `Done. I'll check in with you every day at <strong>8:00 AM</strong>.\n\nYou're all set. See you tomorrow morning. Have a great Day 1.`,
+    time: '10:04 AM'
+  },
+
+  // === SCENE: DAILY REMINDER (Day 2) ===
+  { type: 'scene', label: 'Day 2 — Daily Reminder' },
+  { type: 'day', text: 'Day 2' },
+  {
+    type: 'bot',
+    text: `Good morning! <span class="gold">Day 2 of 30.</span>\n\nTime to take your <strong>Immunity + Energy Pack</strong>. Small habit, big results over time.\n\nDid you take it?`,
+    time: '8:00 AM',
+    buttons: ['Yes, done', 'Not yet', 'Skip today']
+  },
+  { type: 'user', text: 'Yes, done', time: '8:02 AM', auto: false, buttonIndex: 0 },
+  {
+    type: 'bot',
+    text: `Nice. <strong>2 days in a row</strong> \u2014 consistency is everything.\n\nHave a good one.`,
+    time: '8:02 AM'
+  },
+
+  // === SCENE: MOOD CHECK-IN ===
+  { type: 'scene', label: 'Day 2 — Evening Check-in' },
+  {
+    type: 'bot',
+    text: `Quick evening check-in \u2014 how's your energy been today?`,
+    time: '7:00 PM',
+    buttons: ['Low', 'Okay', 'Good', 'Great']
+  },
+  { type: 'user', text: 'Okay', time: '7:12 PM', auto: false, buttonIndex: 1 },
+  {
+    type: 'bot',
+    text: `Noted. Most people start noticing a shift around <strong>days 5\u20137</strong> as the active ingredients build up in your system.\n\nKeep going \u2014 you're doing the right thing.`,
+    time: '7:12 PM'
+  },
+
+  // === SCENE: WELLNESS TIP (Day 4) ===
+  { type: 'scene', label: 'Day 4 — Wellness Tip' },
+  { type: 'day', text: 'Day 4' },
+  {
+    type: 'bot',
+    text: `<strong>Daily tip:</strong> Vitamin C absorption increases when taken with food. Try having your supplements with breakfast for maximum benefit.\n\nSmall adjustments, big difference.`,
+    time: '8:00 AM'
+  },
+
+  // === SCENE: WEEKLY PROGRESS (Day 7) ===
+  { type: 'scene', label: 'Day 7 — Weekly Progress' },
+  { type: 'day', text: 'Day 7' },
+  {
+    type: 'bot',
+    text: `<strong>Week 1 complete!</strong> Here's your snapshot:\n\n<span class="stat-line">\u2022 Days completed: <strong>7 / 30</strong></span>\n<span class="stat-line">\u2022 Doses taken: <strong>6 / 7</strong> (86%)</span>\n<span class="stat-line">\u2022 Energy trend: <strong>Okay \u2192 Good</strong> \u2191</span>\n\nYou're building real momentum. Most people who stay consistent through week 2 complete the full program.`,
+    time: '9:00 AM',
+    buttons: ['Thanks!', 'Adjust reminder']
+  },
+  { type: 'user', text: 'Thanks!', time: '9:05 AM', auto: false, buttonIndex: 0 },
+
+  // === SCENE: PRODUCT QUESTION (Day 10) ===
+  { type: 'scene', label: 'Day 10 — Product Question' },
+  { type: 'day', text: 'Day 10' },
+  { type: 'user', text: 'Can I take this with coffee?', time: '8:15 AM', auto: true },
+  {
+    type: 'bot',
+    text: `Yes, you can. Coffee won't interfere with the Immunity + Energy Pack.\n\nThat said, we'd recommend taking it with food rather than on an empty stomach \u2014 it helps with absorption and is easier on digestion.`,
+    time: '8:15 AM',
+    buttons: ['Got it', 'More questions']
+  },
+  { type: 'user', text: 'Got it', time: '8:16 AM', auto: false, buttonIndex: 0 },
+  {
+    type: 'bot',
+    text: `Anytime. That's what I'm here for.`,
+    time: '8:16 AM'
+  },
+
+  // === SCENE: RENEWAL (Day 27) ===
+  { type: 'scene', label: 'Day 27 — Renewal' },
+  { type: 'day', text: 'Day 27' },
+  {
+    type: 'bot',
+    text: `<span class="gold">Day 27 of 30</span> \u2014 you're almost there.\n\nHere's how far you've come:\n\n<span class="stat-line">\u2022 Doses taken: <strong>25 / 27</strong></span>\n<span class="stat-line">\u2022 Energy trend: <strong>Okay \u2192 Good \u2192 Great</strong> \u2191</span>\n<span class="stat-line">\u2022 Consistency: <strong>93%</strong></span>\n\nThat's genuinely impressive. The benefits you're feeling compound with continued use.`,
+    time: '9:00 AM'
+  },
+  {
+    type: 'bot',
+    text: `Want to keep the momentum going? Your next pack can arrive before this one runs out.`,
+    time: '9:00 AM',
+    buttons: ['Renew my pack', 'Remind me Day 30', 'I have questions']
+  },
+  { type: 'user', text: 'Renew my pack', time: '9:02 AM', auto: false, buttonIndex: 0 },
+  {
+    type: 'bot',
+    text: `Here's your renewal link:\n<span class="link">kodolife.com/reorder</span>\n\nYour next 30 days will pick up right where you left off \u2014 I'll keep tracking everything for you.\n\nThanks for trusting the process. You've earned the results.`,
+    time: '9:02 AM'
+  },
+
+  // END
+  { type: 'end' }
+];
+
+function scrollDown() {
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function updateProgress() {
+  const total = script.length;
+  const pct = Math.min(100, Math.round((stepIndex / total) * 100));
+  progress.style.width = pct + '%';
+}
+
+function showTyping() {
+  const el = document.createElement('div');
+  el.className = 'typing-indicator';
+  el.id = 'typing';
+  el.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+  chat.appendChild(el);
+  scrollDown();
+  statusEl.textContent = 'typing...';
+}
+
+function hideTyping() {
+  const el = document.getElementById('typing');
+  if (el) el.remove();
+  statusEl.textContent = 'online';
+}
+
+function addDayBanner(text) {
+  const el = document.createElement('div');
+  el.className = 'day-banner';
+  el.innerHTML = `<span>${text}</span>`;
+  chat.appendChild(el);
+  scrollDown();
+}
+
+function addSceneLabel(label) {
+  const el = document.createElement('div');
+  el.className = 'scene-label';
+  el.innerHTML = `<span>${label}</span>`;
+  chat.appendChild(el);
+  scrollDown();
+}
+
+function addEncryption(text) {
+  const el = document.createElement('div');
+  el.className = 'encryption-notice';
+  el.innerHTML = `<span><span class="lock">&#128274;</span> ${text}</span>`;
+  chat.appendChild(el);
+  scrollDown();
+}
+
+function addBotMessage(html, time) {
+  const el = document.createElement('div');
+  el.className = 'message bot';
+  el.innerHTML = `<div class="sender-name">KODO Assistant</div>${html.replace(/\n/g, '<br>')}<div class="time">${time}</div>`;
+  chat.appendChild(el);
+  scrollDown();
+}
+
+function addUserMessage(text, time) {
+  const el = document.createElement('div');
+  el.className = 'message user';
+  el.innerHTML = `${text}<div class="time">${time}</div>`;
+  chat.appendChild(el);
+  scrollDown();
+}
+
+function addButtons(labels, callback) {
+  const wrap = document.createElement('div');
+  wrap.className = 'quick-replies';
+  labels.forEach((label, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quick-reply-btn';
+    btn.textContent = label;
+    btn.onclick = () => {
+      // Disable all buttons
+      wrap.querySelectorAll('.quick-reply-btn').forEach(b => b.classList.add('disabled'));
+      callback(i);
+    };
+    wrap.appendChild(btn);
+  });
+  chat.appendChild(wrap);
+  scrollDown();
+}
+
+function wait(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+async function runStep() {
+  if (stepIndex >= script.length) return;
+  if (checkSceneEnd()) return;
+
+  const step = script[stepIndex];
+  stepIndex++;
+  updateProgress();
+
+  switch(step.type) {
+    case 'scene':
+      await wait(600);
+      addSceneLabel(step.label);
+      await wait(400);
+      runStep();
+      break;
+
+    case 'day':
+      addDayBanner(step.text);
+      await wait(300);
+      runStep();
+      break;
+
+    case 'encryption':
+      addEncryption(step.text);
+      await wait(400);
+      runStep();
+      break;
+
+    case 'bot':
+      showTyping();
+      await wait(800 + Math.random() * 600);
+      hideTyping();
+      addBotMessage(step.text, step.time);
+      if (step.buttons) {
+        await wait(300);
+        // Check if next step is a user response tied to buttons
+        const next = script[stepIndex];
+        if (next && next.type === 'user' && !next.auto) {
+          addButtons(step.buttons, async (idx) => {
+            await wait(200);
+            addUserMessage(next.text || step.buttons[idx], next.time);
+            stepIndex++; // skip the user step
+            updateProgress();
+            await wait(400);
+            runStep();
+          });
+        } else {
+          await wait(500);
+          runStep();
+        }
+      } else {
+        await wait(500);
+        runStep();
+      }
+      break;
+
+    case 'user':
+      if (step.auto) {
+        await wait(800);
+        addUserMessage(step.text, step.time);
+        await wait(500);
+        runStep();
+      }
+      // non-auto users are handled by button clicks above
+      break;
+
+    case 'end':
+      await wait(600);
+      showEndButtons();
+      break;
+  }
+}
+
+function showEndButtons() {
+  addSceneLabel('Demo Complete');
+
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:12px;animation:msgIn 0.4s ease;';
+
+  const menuBtn = document.createElement('button');
+  menuBtn.className = 'restart-btn';
+  menuBtn.textContent = 'Back to Menu';
+  menuBtn.onclick = () => showMenu();
+
+  const replayBtn = document.createElement('button');
+  replayBtn.className = 'restart-btn';
+  replayBtn.style.background = 'var(--wa-incoming)';
+  replayBtn.style.color = 'var(--kodo-accent)';
+  replayBtn.textContent = 'Replay Full Demo';
+  replayBtn.onclick = () => startFullDemo();
+
+  wrap.appendChild(menuBtn);
+  wrap.appendChild(replayBtn);
+  chat.appendChild(wrap);
+  scrollDown();
+}
+
+// Check if we've reached the end of a single-scene playback
+function checkSceneEnd() {
+  if (playingFrom === null) return false; // full demo, don't stop early
+  const nextSceneIdx = playingFrom + 1;
+  if (nextSceneIdx < sceneMap.length) {
+    // Stop if we've reached the next scene's start
+    if (stepIndex >= sceneMap[nextSceneIdx].start) {
+      showEndButtons();
+      return true;
+    }
+  }
+  return false;
+}
+
+// Show menu on load (don't auto-play)
+// showMenu() is the default state via HTML
+</script>
+</body>
+</html>
